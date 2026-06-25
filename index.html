@@ -1,0 +1,955 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Juego Escolar de Educación Vial</title>
+  <style>
+    :root {
+      --bg: #f3efe6;
+      --paper: rgba(255, 255, 255, 0.92);
+      --board: #1f4d3a;
+      --board2: #245a45;
+      --text: #203041;
+      --muted: #627085;
+      --primary: #2f6fed;
+      --primary2: #1aa6b7;
+      --good: #1b8f4f;
+      --bad: #cf3d3d;
+      --border: rgba(32, 48, 65, 0.12);
+      --shadow: 0 16px 40px rgba(45, 36, 20, 0.12);
+      --chip: #edf4ff;
+      --chipText: #2450a4;
+      --scene: linear-gradient(180deg, #97d7ff 0%, #d8f3ff 38%, #f5f7ff 38%, #e6ebf2 100%);
+      --ring: rgba(47, 111, 237, 0.16);
+    }
+
+    body.dark {
+      --bg: #0b1220;
+      --paper: rgba(13, 19, 33, 0.92);
+      --board: #10261d;
+      --board2: #133227;
+      --text: #e7eefc;
+      --muted: #9fb0cc;
+      --primary: #69a5ff;
+      --primary2: #22d3ee;
+      --good: #4ade80;
+      --bad: #f87171;
+      --border: rgba(148, 163, 184, 0.18);
+      --shadow: 0 18px 55px rgba(0, 0, 0, 0.42);
+      --chip: rgba(105, 165, 255, 0.14);
+      --chipText: #c5ddff;
+      --scene: linear-gradient(180deg, #0f172a 0%, #12233f 43%, #17263d 43%, #0f172a 100%);
+      --ring: rgba(105, 165, 255, 0.18);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top, rgba(47,111,237,.12), transparent 34%),
+        linear-gradient(180deg, rgba(255,255,255,.18), rgba(255,255,255,0)),
+        var(--bg);
+      transition: background .25s ease, color .25s ease;
+    }
+
+    .wrap {
+      width: min(1200px, calc(100% - 18px));
+      margin: 12px auto 28px;
+    }
+
+    .hero {
+      background: var(--paper);
+      border: 1px solid var(--border);
+      border-radius: 30px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .chalk {
+      background: linear-gradient(180deg, var(--board2), var(--board));
+      color: #f8fffa;
+      padding: 20px 22px;
+      position: relative;
+    }
+
+    .chalk::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image:
+        radial-gradient(rgba(255,255,255,.08) 1px, transparent 1px),
+        radial-gradient(rgba(255,255,255,.06) 1px, transparent 1px);
+      background-size: 18px 18px, 30px 30px;
+      opacity: .2;
+      pointer-events: none;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      gap: 14px;
+      align-items: center;
+      flex-wrap: wrap;
+      position: relative;
+      z-index: 1;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(1.55rem, 3vw, 2.65rem);
+      line-height: 1.03;
+      letter-spacing: .2px;
+    }
+    .sub {
+      margin: 10px 0 0;
+      max-width: 900px;
+      color: rgba(248, 255, 250, .86);
+      line-height: 1.5;
+    }
+
+    .btnrow { display: flex; flex-wrap: wrap; gap: 10px; }
+    button, .chip {
+      border: 0;
+      border-radius: 16px;
+      padding: 11px 14px;
+      font: inherit;
+      cursor: pointer;
+      transition: transform .14s ease, opacity .2s ease, background .2s ease, box-shadow .2s ease;
+    }
+    button:hover { transform: translateY(-1px); }
+    button:active { transform: translateY(0) scale(.99); }
+
+    .btn {
+      background: linear-gradient(135deg, var(--primary), var(--primary2));
+      color: #fff;
+      font-weight: 800;
+      box-shadow: 0 10px 22px rgba(47,111,237,.22);
+    }
+    .btn.secondary {
+      background: var(--chip);
+      color: var(--chipText);
+      box-shadow: none;
+    }
+    .btn.ghost {
+      background: rgba(255,255,255,.08);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,.16);
+      box-shadow: none;
+    }
+    .btn.good { background: linear-gradient(135deg, var(--good), #2ebf67); color: white; }
+    .btn.bad { background: linear-gradient(135deg, var(--bad), #fb7185); color: white; }
+
+    .paperArea { padding: 16px 16px 18px; }
+
+    .scoreboard {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .scorebox, .panel, .rankCard, .startCard {
+      background: var(--paper);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      box-shadow: var(--shadow);
+    }
+    .scorebox {
+      padding: 16px;
+      min-height: 110px;
+      display: grid;
+      align-content: center;
+      gap: 6px;
+      position: relative;
+      overflow: hidden;
+    }
+    .scorebox::after {
+      content: '';
+      position: absolute;
+      right: -18px;
+      top: -18px;
+      width: 70px;
+      height: 70px;
+      border-radius: 50%;
+      background: var(--ring);
+    }
+    .label { color: var(--muted); font-size: .92rem; }
+    .value { font-weight: 900; font-size: clamp(1.35rem, 2vw, 2.1rem); }
+    .tiny { font-size: .9rem; color: var(--muted); }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 1.35fr .95fr;
+      gap: 16px;
+      align-items: start;
+    }
+    .panel { padding: 18px; }
+    .panel h2 { margin: 0 0 8px; font-size: 1.2rem; }
+    .panel p { color: var(--muted); line-height: 1.5; }
+
+    .tabs { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0 16px; }
+    .tab { background: transparent; color: var(--text); border: 1px solid var(--border); }
+    .tab.active { background: var(--chip); color: var(--chipText); font-weight: 800; border-color: transparent; box-shadow: inset 0 0 0 1px rgba(0,0,0,.03); }
+
+    .game { display: none; }
+    .game.active { display: block; }
+
+    .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 12px;
+      border-radius: 999px;
+      background: var(--chip);
+      color: var(--chipText);
+      font-weight: 800;
+      margin-bottom: 10px;
+    }
+
+    .question {
+      background: linear-gradient(180deg, rgba(255,255,255,.08), transparent);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .qhead { display: flex; justify-content: space-between; gap: 10px; align-items: center; margin-bottom: 12px; }
+    .qtitle { font-weight: 900; }
+    .qmeta { color: var(--muted); font-size: .92rem; }
+    .opts { display: grid; gap: 10px; }
+    .opt {
+      text-align: left;
+      background: rgba(127,127,127,.08);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .opt.correct { background: rgba(27,143,79,.12); border-color: rgba(27,143,79,.35); }
+    .opt.wrong { background: rgba(207,61,61,.12); border-color: rgba(207,61,61,.35); }
+
+    .signCard {
+      display: grid;
+      grid-template-columns: 120px 1fr;
+      gap: 14px;
+      align-items: center;
+      padding: 14px;
+      border-radius: 20px;
+      background: rgba(127,127,127,.07);
+      border: 1px solid var(--border);
+    }
+    .signHidden {
+      position: relative;
+      width: 120px;
+      height: 120px;
+      overflow: hidden;
+      border-radius: 18px;
+      background: #fff;
+      display: grid;
+      place-items: center;
+    }
+    .signHidden::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(0,0,0,.08) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,0,0,.08) 1px, transparent 1px);
+      background-size: 8px 8px;
+      pointer-events: none;
+      mix-blend-mode: multiply;
+    }
+    .pixelatedSignal {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      filter: blur(.65px) contrast(1.15) saturate(.9);
+      transform: scale(1.08);
+    }
+    .cover {
+      position: absolute;
+      inset: 0;
+      background: rgba(25,35,55,.72);
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.8rem;
+      font-weight: 900;
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    .sceneWrap {
+      position: relative;
+      min-height: 390px;
+      border-radius: 24px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: var(--scene);
+    }
+    .sun { position:absolute; right:18px; top:18px; width:82px; height:82px; border-radius:50%; background: radial-gradient(circle, rgba(255,240,160,.95), rgba(255,204,0,.35)); box-shadow: 0 0 40px rgba(255,210,70,.35); }
+    .road { position:absolute; left:0; right:0; bottom:0; height:44%; background: linear-gradient(180deg, rgba(25,25,35,.12), rgba(20,22,30,.42)); }
+    .lane { position:absolute; left:10%; right:10%; bottom:18%; height:6px; background: repeating-linear-gradient(90deg, rgba(255,255,255,.82) 0 46px, transparent 46px 84px); opacity: .8; }
+    .sidewalk { position:absolute; left:0; right:0; bottom:0; height:18%; background: rgba(255,255,255,.18); }
+    .building { position:absolute; bottom:18%; width:120px; height:150px; background: rgba(255,255,255,.36); border: 1px solid rgba(255,255,255,.25); border-bottom:0; border-radius:16px 16px 0 0; }
+    .building::before { content:''; position:absolute; inset:14px; border-radius:12px; background: repeating-linear-gradient(180deg, rgba(255,255,255,.45) 0 14px, transparent 14px 30px), repeating-linear-gradient(90deg, rgba(255,255,255,.35) 0 18px, transparent 18px 36px); opacity:.42; }
+    .building.b1 { left:12%; height:130px; }
+    .building.b2 { left:26%; height:180px; }
+    .building.b3 { left:62%; height:155px; }
+    .car, .motor, .bike, .ped { position:absolute; bottom:20%; font-size: 3rem; user-select:none; filter: drop-shadow(0 5px 8px rgba(0,0,0,.18)); }
+    .car { left:18%; }
+    .motor { left:42%; bottom:22%; }
+    .bike { left:67%; bottom:22%; }
+    .ped { left:78%; bottom:21%; font-size: 2.4rem; }
+    .light {
+      position:absolute; left:50%; top:18%; transform: translateX(-50%);
+      width:60px; height:150px; background:#151b29; border-radius:20px; padding:10px 12px;
+      display:flex; flex-direction:column; justify-content:space-between; box-shadow: 0 8px 24px rgba(0,0,0,.24);
+    }
+    .lamp { width:34px; height:34px; border-radius:50%; margin:0 auto; opacity:.25; }
+    .lamp.red { background:#ef4444; opacity:1; box-shadow: 0 0 18px rgba(239,68,68,.6); }
+    .lamp.yellow { background:#f59e0b; }
+    .lamp.green { background:#22c55e; }
+
+    .choiceBtns { display:flex; flex-wrap:wrap; gap:10px; margin-top:12px; }
+    .choiceBtns .btn { flex: 1 1 220px; }
+
+    .tfList { display:grid; gap: 10px; }
+    .statement {
+      padding: 14px;
+      border-radius: 18px;
+      background: rgba(127,127,127,.07);
+      border: 1px solid var(--border);
+    }
+    .statement p { margin: 0 0 10px; color: var(--text); }
+    .tfBtns { display:flex; gap:10px; flex-wrap:wrap; }
+    .footerNote { margin-top: 14px; color: var(--muted); font-size: .94rem; }
+
+    .rankCard {
+      padding: 18px;
+      border-radius: 22px;
+      background: linear-gradient(135deg, rgba(47,111,237,.12), rgba(26,166,183,.10));
+      border: 1px solid var(--border);
+      margin-top: 14px;
+    }
+    .rankGrid { display:grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .rankBox {
+      padding: 14px;
+      border-radius: 18px;
+      background: rgba(255,255,255,.06);
+      border: 1px solid var(--border);
+    }
+    .rankBox strong { display:block; font-size:1.05rem; margin-bottom:4px; }
+    .rankBox small { color: var(--muted); line-height:1.45; }
+
+    .startOverlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 18, 31, .74);
+      backdrop-filter: blur(10px);
+      display: grid;
+      place-items: center;
+      z-index: 9998;
+      padding: 16px;
+    }
+    .startCard {
+      width: min(720px, 100%);
+      padding: 22px;
+      border-radius: 28px;
+      border: 1px solid var(--border);
+      background:
+        radial-gradient(circle at top right, rgba(47,111,237,.12), transparent 28%),
+        radial-gradient(circle at bottom left, rgba(26,166,183,.12), transparent 26%),
+        var(--paper);
+      box-shadow: var(--shadow);
+    }
+    .startTitle {
+      font-size: clamp(1.8rem, 4vw, 3rem);
+      margin: 0 0 8px;
+      line-height: 1;
+    }
+    .startText { color: var(--muted); line-height: 1.6; margin: 0 0 18px; }
+    .startList {
+      display: grid;
+      gap: 10px;
+      grid-template-columns: 1fr 1fr;
+      margin: 14px 0 18px;
+    }
+    .startPill {
+      padding: 12px 14px;
+      border-radius: 18px;
+      background: rgba(127,127,127,.07);
+      border: 1px solid var(--border);
+      font-weight: 700;
+    }
+
+    @media (max-width: 980px) {
+      .scoreboard { grid-template-columns: 1fr 1fr; }
+      .layout { grid-template-columns: 1fr; }
+      .rankGrid { grid-template-columns: 1fr; }
+      .startList { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 720px) {
+      .wrap { width: min(100% - 10px, 1200px); margin-top: 8px; }
+      .chalk, .panel, .scorebox { border-radius: 20px; }
+      .scoreboard { grid-template-columns: 1fr 1fr; }
+      .grid2 { grid-template-columns: 1fr; }
+      .signCard { grid-template-columns: 92px 1fr; }
+      .signHidden { width: 92px; height: 92px; }
+      .sceneWrap { min-height: 300px; }
+      .building.b1 { left: 5%; }
+      .building.b2 { left: 20%; }
+      .building.b3 { left: 61%; }
+      .car, .motor, .bike, .ped { font-size: 2.3rem; }
+      .ped { font-size: 1.9rem; }
+      .startCard { padding: 18px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="startOverlay" id="startOverlay">
+    <div class="startCard">
+      <h2 class="startTitle">🚦 Juego Escolar de Educación Vial</h2>
+      <p class="startText">Un juego para la feria de ciencias con estilo de aula, puntaje general, señales reales, avance automático y más preguntas para practicar.</p>
+      <div class="startList">
+        <div class="startPill">📚 Trivia por niveles</div>
+        <div class="startPill">🏆 ¿Qué señal falta?</div>
+        <div class="startPill">🔍 Verdadero o falso</div>
+      </div>
+      <div class="btnrow">
+        <button class="btn" id="btnStart">▶ Comenzar</button>
+        <button class="btn secondary" id="btnPreviewDark">🌙 Ver modo oscuro</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="wrap" id="mainApp" style="display:none;">
+    <section class="hero">
+      <div class="chalk">
+        <div class="topbar">
+          <div>
+            <h1>🚦 Juego de Educación Vial</h1>
+            <p class="sub">Estilo escolar, sonido, modo oscuro, preguntas extras y avance automático para que quede listo para la feria de ciencias.</p>
+          </div>
+          <div class="btnrow">
+            <button class="btn ghost" id="toggleSound">🔊 Sonido: ON</button>
+            <button class="btn ghost" id="toggleTheme">🌙 Modo oscuro</button>
+            <button class="btn secondary" id="resetAll">↺ Reiniciar todo</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="paperArea">
+        <div class="scoreboard">
+          <div class="scorebox"><div class="label">Puntaje general</div><div class="value" id="globalScore">0</div><div class="tiny">Suma total</div></div>
+          <div class="scorebox"><div class="label">Trivia de señales</div><div class="value" id="scoreTrivia">0</div><div class="tiny">Respuestas correctas</div></div>
+          <div class="scorebox"><div class="label">¿Qué señal falta?</div><div class="value" id="scoreMissing">0</div><div class="tiny">Aciertos acumulados</div></div>
+          <div class="scorebox"><div class="label">Ranking final</div><div class="value" id="rankLabel">—</div><div class="tiny">Resultado para la feria</div></div>
+        </div>
+
+        <section class="panel">
+          <div class="tabs">
+            <button class="tab active" data-target="game-trivia">🚦 Trivia de señales</button>
+            <button class="tab" data-target="game-missing">🏆 ¿Qué señal falta?</button>
+            <button class="tab" data-target="game-tf">🔍 Verdadero o falso</button>
+          </div>
+
+          <div class="game active" id="game-trivia">
+            <h2>🚦 Trivia de señales de tránsito</h2>
+            <p>Elegí el nivel. Al acertar, pasa sola a la siguiente pregunta. Hay más preguntas para practicar.</p>
+            <div class="grid2" style="margin-bottom:12px;">
+              <div>
+                <span class="pill">Nivel</span>
+                <div class="choiceBtns" id="triviaLevels"></div>
+              </div>
+              <div>
+                <span class="pill">Controles</span>
+                <div class="choiceBtns">
+                  <button class="btn secondary" id="btnTriviaRestart">⟲ Empezar de nuevo</button>
+                  <button class="btn" id="btnTriviaNext">Saltar pregunta</button>
+                </div>
+              </div>
+            </div>
+            <div id="triviaArea"></div>
+          </div>
+
+          <div class="game" id="game-missing">
+            <h2>🏆 ¿Qué señal falta?</h2>
+            <p>La señal aparece pixelada para que se vea como una imagen tapada. Elegí la correcta según la escena.</p>
+            <div class="grid2">
+              <div class="signCard">
+                <div class="signHidden">
+                  <img id="missingSignImg" class="pixelatedSignal" alt="Señal tapada" />
+                  <div class="cover">?</div>
+                </div>
+                <div>
+                  <div class="qtitle" id="missingPrompt">Señal tapada</div>
+                  <div class="qmeta" id="missingSceneText">Observa la situación y decide qué señal falta.</div>
+                </div>
+              </div>
+              <div>
+                <div class="choiceBtns" id="missingOptions"></div>
+                <div class="footerNote" id="missingFeedback"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="game" id="game-tf">
+            <h2>🔍 Verdadero o falso</h2>
+            <p>Responde cada frase. Si aciertas, avanza automáticamente a la siguiente.</p>
+            <div class="choiceBtns" style="margin-bottom:12px;">
+              <button class="btn secondary" id="btnTFReset">⟲ Reiniciar verdadero/falso</button>
+            </div>
+            <div class="tfList" id="tfList"></div>
+          </div>
+
+          <div class="rankCard">
+            <div class="rankGrid">
+              <div class="rankBox">
+                <strong>🥇 Ranking final para la feria de ciencias</strong>
+                <small id="finalRankDesc">Resuelve los juegos para desbloquear tu categoría.</small>
+              </div>
+              <div class="rankBox">
+                <strong>🎵 Efectos de sonido</strong>
+                <small>Se activan con respuestas correctas e incorrectas. Si el navegador bloquea el audio, tocá “Sonido: ON” una vez.</small>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const images = {
+      stop: 'https://commons.wikimedia.org/wiki/Special:FilePath/Stop_sign_light_red.svg',
+      pedestrian: 'https://commons.wikimedia.org/wiki/Special:FilePath/RU_road_sign_5.19.1.svg',
+      noParking: 'https://commons.wikimedia.org/wiki/Special:FilePath/No_parking_sign.jpg',
+      noHorn: 'https://commons.wikimedia.org/wiki/Special:FilePath/26_Israeli_road_no_horn_sign.svg',
+      speed30: 'https://commons.wikimedia.org/wiki/Special:FilePath/Italian%20traffic%20signs%20-%20limite%20di%20velocit%C3%A0%2030.svg',
+      noPedCross: 'https://commons.wikimedia.org/wiki/Special:FilePath/MUTCD%20R9-3.svg',
+      noTruck: 'https://commons.wikimedia.org/wiki/Special:FilePath/RU_road_sign_3.26.svg',
+      school: 'https://commons.wikimedia.org/wiki/Special:FilePath/Children_traffic_sign.jpg'
+    };
+
+    const triviaBank = {
+      'fácil': [
+        { img: images.stop, q: '¿Qué significa esta señal?', o: ['Detenerse completamente', 'Disminuir la velocidad', 'Estacionamiento permitido', 'Zona escolar'], a: 0 },
+        { img: images.pedestrian, q: '¿Qué indica esta señal?', o: ['Cruce de animales', 'Paso peatonal', 'Fin de calle', 'Hospital'], a: 1 },
+        { img: images.noParking, q: '¿Qué significa esta señal?', o: ['Prohibido estacionar', 'Ruta turística', 'Giro obligatorio', 'Semáforo próximo'], a: 0 },
+        { img: images.speed30, q: '¿Qué indica esta señal?', o: ['Máxima 30 km/h', 'Ruta de tren', 'Estacionamiento pago', 'Pista de bicicletas'], a: 0 },
+        { img: images.noHorn, q: '¿Qué significa esta señal?', o: ['Prohibido tocar bocina', 'Prohibido adelantar', 'Cruce escolar', 'Zona de carga'], a: 0 },
+        { img: images.school, q: '¿Qué advierte esta señal?', o: ['Zona escolar', 'Cruce ferroviario', 'Prohibido estacionar', 'Fin de ruta'], a: 0 },
+        { img: images.noPedCross, q: '¿Qué indica esta señal?', o: ['No cruzar peatones', 'No circular bicicletas', 'No girar en U', 'No tocar bocina'], a: 0 },
+        { img: images.noTruck, q: '¿Qué significa esta señal?', o: ['Prohibido el paso a camiones', 'Paso peatonal', 'Ceda el paso', 'Parada de bus'], a: 0 }
+      ],
+      'medio': [
+        { img: images.noPedCross, q: '¿Qué indica esta señal?', o: ['No pasar bicicletas', 'No cruzar peatones', 'Hospital cercano', 'Curva peligrosa'], a: 1 },
+        { img: images.noTruck, q: '¿Qué significa esta señal?', o: ['Prohibido el paso a camiones', 'Prohibido estacionar', 'Desvío obligatorio', 'Parada de bus'], a: 0 },
+        { img: images.pedestrian, q: '¿Qué sucede aquí?', o: ['Paso peatonal', 'Cruce de tren', 'Zona de niños jugando', 'No estacionar'], a: 0 },
+        { img: images.speed30, q: 'Si ves esta señal, ¿qué debes hacer?', o: ['Ir más rápido', 'Mantener una velocidad máxima de 30 km/h', 'Tocar bocina', 'Estacionar'], a: 1 },
+        { img: images.stop, q: '¿Qué harías al llegar a esta señal?', o: ['Seguir sin mirar', 'Detenerte y mirar', 'Acelerar', 'Girar en U'], a: 1 },
+        { img: images.noParking, q: '¿Qué acción prohíbe?', o: ['Estacionar', 'Cruzar', 'Ceder el paso', 'Reducir velocidad'], a: 0 },
+        { img: images.noHorn, q: '¿En qué lugar es útil esta señal?', o: ['Cerca de un hospital', 'En una playa', 'En un estadio', 'En una estación de tren'], a: 0 },
+        { img: images.school, q: '¿Qué deberías hacer al verla?', o: ['Bajar la atención', 'Estar más atento y reducir velocidad', 'Acelerar', 'Tocar bocina'], a: 1 }
+      ],
+      'difícil': [
+        { img: images.noPedCross, q: '¿Cuál es la acción correcta?', o: ['Cruzar corriendo', 'No cruzar por ese sector', 'Estacionar', 'Doblar en U'], a: 1 },
+        { img: images.noHorn, q: 'Esta señal se relaciona con:', o: ['Silencio / no usar bocina', 'Velocidad máxima', 'Peatones', 'Tren'], a: 0 },
+        { img: images.noTruck, q: '¿Qué vehículo está restringido?', o: ['Bicicletas', 'Camiones', 'Autos de policía', 'Peatones'], a: 1 },
+        { img: images.noParking, q: '¿Qué infracción evita esta señal?', o: ['Estacionar donde no corresponde', 'Cruzar en rojo', 'Usar celular', 'Ir con casco'], a: 0 },
+        { img: images.speed30, q: '¿Cómo leerías esta señal?', o: ['Límite máximo de 30 km/h', 'Límite mínimo de 30 km/h', 'Prohibido girar', 'No avanzar'], a: 0 },
+        { img: images.pedestrian, q: 'Si aparece en una avenida, indica que:', o: ['Hay un paso seguro para peatones', 'No se permite circular', 'Es una ruta de tren', 'No se debe usar freno'], a: 0 },
+        { img: images.stop, q: '¿Qué prioridad tiene esta señal?', o: ['Hay que detenerse antes de seguir', 'Se puede pasar rápido', 'Solo aplica de noche', 'Sirve para estacionar'], a: 0 },
+        { img: images.school, q: '¿Por qué es importante esta señal?', o: ['Protege a niños y peatones', 'Indica una playa', 'Marca un taller', 'Prohíbe caminar'], a: 0 }
+      ]
+    };
+
+    const missingScenarios = [
+      { img: images.noHorn, title: 'Señal tapada en una zona tranquila cerca de un hospital.', scene: 'La señal correcta advierte que no se debe usar la bocina.', options: ['Prohibido tocar bocina', 'Prohibido circular', 'No girar en U', 'Parada de bus'], answer: 'Prohibido tocar bocina' },
+      { img: images.stop, title: 'Señal tapada en un cruce con poco espacio para avanzar.', scene: 'Antes de seguir, hay que detenerse por completo.', options: ['PARE', 'No estacionar', 'Paso peatonal', 'No adelantar'], answer: 'PARE' },
+      { img: images.pedestrian, title: 'Señal tapada en una calle con muchos peatones.', scene: 'La señal protege a quienes cruzan caminando.', options: ['Paso peatonal', 'Ruta escolar', 'Prohibido estacionar', 'No tocar bocina'], answer: 'Paso peatonal' },
+      { img: images.noParking, title: 'Señal tapada en una vereda angosta.', scene: 'La señal evita que los autos obstruyan el paso.', options: ['Prohibido estacionar', 'Cruce ferroviario', 'Límite 30', 'No girar en U'], answer: 'Prohibido estacionar' },
+      { img: images.noPedCross, title: 'Señal tapada en un sector donde no se debe atravesar.', scene: 'La señal indica que los peatones no deben cruzar allí.', options: ['No cruzar peatones', 'Parada de bus', 'Prohibido adelantar', 'No circular bicicletas'], answer: 'No cruzar peatones' },
+      { img: images.noTruck, title: 'Señal tapada en una calle angosta con tránsito pesado.', scene: 'La señal restringe el paso de cierto tipo de vehículo.', options: ['Prohibido el paso a camiones', 'Paso peatonal', 'No estacionar', 'Límite 30'], answer: 'Prohibido el paso a camiones' },
+      { img: images.speed30, title: 'Señal tapada en una calle de barrio.', scene: 'La señal indica una velocidad máxima más baja.', options: ['Máxima 30 km/h', 'Máxima 60 km/h', 'No girar en U', 'No tocar bocina'], answer: 'Máxima 30 km/h' },
+      { img: images.school, title: 'Señal tapada cerca de una escuela.', scene: 'Los conductores deben reducir la velocidad y prestar atención.', options: ['Zona escolar', 'No estacionar', 'Ceda el paso', 'Paso peatonal'], answer: 'Zona escolar' }
+    ];
+
+    const tfQuestions = [
+      ['Está permitido usar el celular mientras conduces.', false],
+      ['El casco ayuda a proteger la cabeza en moto o bicicleta.', true],
+      ['Cruzar con semáforo en rojo es correcto.', false],
+      ['La senda peatonal sirve para cruzar con más seguridad.', true],
+      ['Estacionar en lugares prohibidos puede obstruir el tránsito.', true],
+      ['Se puede tocar bocina en cualquier lugar sin motivo.', false],
+      ['Respetar las señales ayuda a prevenir accidentes.', true],
+      ['Los pasajeros del auto deben usar cinturón de seguridad.', true],
+      ['Los peatones deben mirar antes de cruzar.', true],
+      ['Las señales de tránsito solo sirven para decorar.', false],
+      ['La velocidad debe adaptarse al lugar donde circulas.', true],
+      ['Pasar un semáforo en rojo es una infracción.', true],
+      ['Las bicicletas también deben respetar las normas viales.', true],
+      ['Se puede estacionar sobre una rampa si es por poco tiempo.', false],
+      ['La educación vial ayuda a convivir mejor en la calle.', true],
+      ['En una zona escolar hay que ir más atento.', true],
+      ['Los peatones siempre tienen prioridad sobre todo vehículo.', false],
+      ['Una señal de “PARE” exige detenerse completamente.', true],
+      ['No usar casco en moto es seguro.', false],
+      ['Mirar a ambos lados antes de cruzar es una buena práctica.', true]
+    ];
+
+    const el = id => document.getElementById(id);
+    let soundOn = true;
+    let triviaLevel = 'fácil';
+    let triviaIndex = 0;
+    let triviaScore = 0;
+    let triviaAnswered = false;
+    let triviaTimer = null;
+
+    let missingIndex = 0;
+    let missingScore = 0;
+    let missingLocked = false;
+    let missingTimer = null;
+
+    let tfIndex = 0;
+    let tfScore = 0;
+    let tfLocked = false;
+    let tfTimer = null;
+
+    function setTheme(isDark) {
+      document.body.classList.toggle('dark', isDark);
+      el('toggleTheme').textContent = isDark ? '☀️ Modo claro' : '🌙 Modo oscuro';
+      localStorage.setItem('vial_theme', isDark ? 'dark' : 'light');
+    }
+
+    function beep(type = 'good') {
+      if (!soundOn) return;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        const ctx = new AudioCtx();
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type = 'sine';
+        o.frequency.value = type === 'good' ? 660 : 220;
+        g.gain.value = 0.001;
+        o.connect(g);
+        g.connect(ctx.destination);
+        o.start();
+        g.gain.exponentialRampToValueAtTime(0.16, ctx.currentTime + 0.01);
+        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.26);
+        o.frequency.exponentialRampToValueAtTime(type === 'good' ? 990 : 160, ctx.currentTime + 0.22);
+        o.stop(ctx.currentTime + 0.28);
+        o.onended = () => ctx.close();
+      } catch (e) {}
+    }
+
+    function confettiBurst() {
+      for (let i = 0; i < 18; i++) {
+        const piece = document.createElement('div');
+        piece.style.position = 'fixed';
+        piece.style.left = (50 + Math.random() * 20 - 10) + 'vw';
+        piece.style.top = '18vh';
+        piece.style.width = '10px';
+        piece.style.height = '14px';
+        piece.style.borderRadius = '4px';
+        piece.style.background = ['#2f6fed', '#1aa6b7', '#1b8f4f', '#f59e0b', '#dc2626'][i % 5];
+        piece.style.zIndex = 9999;
+        piece.style.pointerEvents = 'none';
+        document.body.appendChild(piece);
+        const x = (Math.random() - 0.5) * 420;
+        const y = 260 + Math.random() * 220;
+        const rot = Math.random() * 540;
+        piece.animate([
+          { transform: 'translate(0,0) rotate(0deg)', opacity: 1 },
+          { transform: `translate(${x}px, ${y}px) rotate(${rot}deg)`, opacity: 0 }
+        ], { duration: 1200 + Math.random() * 500, easing: 'cubic-bezier(.2,.8,.2,1)' });
+        setTimeout(() => piece.remove(), 1600);
+      }
+    }
+
+    function getRank(score) {
+      if (score >= 42) return { name: 'Súper estrella', desc: 'Excelente desempeño. Ideal para exponer en la feria de ciencias.' };
+      if (score >= 32) return { name: 'Leyenda vial', desc: 'Muy buen dominio de señales y normas viales.' };
+      if (score >= 20) return { name: 'Conductor/a responsable', desc: 'Buen nivel: ya reconoces muchas situaciones de tránsito.' };
+      if (score >= 10) return { name: 'Aprendiz vial', desc: 'Vas por buen camino, solo falta practicar un poco más.' };
+      return { name: 'En práctica', desc: 'Conviene volver a mirar las señales y las normas básicas.' };
+    }
+
+    function updateScoreboard() {
+      const global = triviaScore + missingScore + tfScore;
+      el('globalScore').textContent = global;
+      el('scoreTrivia').textContent = triviaScore;
+      el('scoreMissing').textContent = missingScore;
+      const rank = getRank(global);
+      el('rankLabel').textContent = rank.name;
+      el('finalRankDesc').textContent = rank.desc;
+    }
+
+    function setTab(target) {
+      document.querySelectorAll('.game').forEach(g => g.classList.remove('active'));
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.querySelector(`.tab[data-target="${target}"]`).classList.add('active');
+      el(target).classList.add('active');
+    }
+
+    function renderTriviaLevels() {
+      const box = el('triviaLevels');
+      box.innerHTML = '';
+      ['fácil', 'medio', 'difícil'].forEach(level => {
+        const b = document.createElement('button');
+        b.className = 'btn secondary';
+        if (level === triviaLevel) b.classList.add('good');
+        b.textContent = level.charAt(0).toUpperCase() + level.slice(1);
+        b.onclick = () => {
+          triviaLevel = level;
+          triviaIndex = 0;
+          triviaAnswered = false;
+          clearTimeout(triviaTimer);
+          renderTriviaLevels();
+          renderTrivia();
+        };
+        box.appendChild(b);
+      });
+    }
+
+    function renderTrivia() {
+      const questions = triviaBank[triviaLevel];
+      const q = questions[triviaIndex];
+      const area = el('triviaArea');
+      area.innerHTML = '';
+      const box = document.createElement('div');
+      box.className = 'question';
+      box.innerHTML = `
+        <div class="qhead">
+          <div class="qtitle">Pregunta ${triviaIndex + 1} de ${questions.length}</div>
+          <div class="qmeta">Nivel: ${triviaLevel}</div>
+        </div>
+        <div class="signCard">
+          <img class="signImg" src="${q.img}" alt="señal de tránsito" onerror="this.style.display='none'" />
+          <div>
+            <div class="qtitle">${q.q}</div>
+            <div class="qmeta">Elegí la respuesta correcta.</div>
+          </div>
+        </div>
+        <div class="opts" style="margin-top:12px;"></div>
+      `;
+      const opts = box.querySelector('.opts');
+      q.o.forEach((opt, idx) => {
+        const b = document.createElement('button');
+        b.className = 'opt';
+        b.textContent = `${String.fromCharCode(65 + idx)}) ${opt}`;
+        b.onclick = () => answerTrivia(idx, b, opts, q.a);
+        opts.appendChild(b);
+      });
+      area.appendChild(box);
+    }
+
+    function answerTrivia(selected, btn, opts, correct) {
+      if (triviaAnswered) return;
+      triviaAnswered = true;
+      [...opts.querySelectorAll('button')].forEach((b, i) => {
+        b.disabled = true;
+        if (i === correct) b.classList.add('correct');
+      });
+      clearTimeout(triviaTimer);
+      if (selected === correct) {
+        triviaScore += 1;
+        btn.classList.add('correct');
+        beep('good');
+        updateScoreboard();
+        triviaTimer = setTimeout(() => nextTrivia(), 750);
+      } else {
+        btn.classList.add('wrong');
+        beep('bad');
+        updateScoreboard();
+        triviaTimer = setTimeout(() => nextTrivia(), 1000);
+      }
+    }
+
+    function nextTrivia() {
+      const questions = triviaBank[triviaLevel];
+      triviaIndex += 1;
+      if (triviaIndex >= questions.length) triviaIndex = 0;
+      triviaAnswered = false;
+      renderTrivia();
+      updateScoreboard();
+    }
+
+    function resetTrivia() {
+      triviaIndex = 0;
+      triviaScore = 0;
+      triviaAnswered = false;
+      clearTimeout(triviaTimer);
+      renderTrivia();
+      updateScoreboard();
+    }
+
+    function renderMissing() {
+      clearTimeout(missingTimer);
+      const item = missingScenarios[missingIndex];
+      missingLocked = false;
+      el('missingSignImg').src = item.img;
+      el('missingPrompt').textContent = item.title;
+      el('missingSceneText').textContent = item.scene;
+      el('missingFeedback').textContent = '';
+      const box = el('missingOptions');
+      box.innerHTML = '';
+      item.options.forEach(opt => {
+        const b = document.createElement('button');
+        b.className = 'btn secondary';
+        b.textContent = opt;
+        b.onclick = () => {
+          if (missingLocked) return;
+          if (opt === item.answer) {
+            missingLocked = true;
+            missingScore += 2;
+            el('missingFeedback').textContent = '¡Correcto! +2 puntos.';
+            beep('good');
+            updateScoreboard();
+            clearTimeout(missingTimer);
+            missingTimer = setTimeout(() => {
+              missingIndex += 1;
+              if (missingIndex >= missingScenarios.length) {
+                missingIndex = 0;
+                el('missingFeedback').textContent = '¡Terminaste todas las señales faltantes!';
+                confettiBurst();
+                return;
+              }
+              renderMissing();
+            }, 900);
+          } else {
+            el('missingFeedback').textContent = 'No es esa. Probá otra opción.';
+            beep('bad');
+          }
+        };
+        box.appendChild(b);
+      });
+      updateScoreboard();
+    }
+
+    function renderTF() {
+      clearTimeout(tfTimer);
+      const list = el('tfList');
+      list.innerHTML = '';
+      if (tfIndex >= tfQuestions.length) {
+        list.innerHTML = `
+          <div class="statement">
+            <p><strong>¡Terminaste verdadero o falso!</strong></p>
+            <div class="footerNote">Ya respondiste todas las frases. Podés reiniciar para volver a jugar.</div>
+          </div>
+        `;
+        return;
+      }
+
+      const [statement, truth] = tfQuestions[tfIndex];
+      const s = document.createElement('div');
+      s.className = 'statement';
+      s.innerHTML = `
+        <p><strong>${tfIndex + 1}.</strong> ${statement}</p>
+        <div class="tfBtns">
+          <button class="btn secondary">Verdadero</button>
+          <button class="btn secondary">Falso</button>
+        </div>
+        <div class="footerNote">Pregunta ${tfIndex + 1} de ${tfQuestions.length}</div>
+      `;
+      const [vb, fb] = s.querySelectorAll('button');
+      const note = s.querySelector('.footerNote');
+      vb.onclick = () => answerTF(true, truth, vb, fb, note);
+      fb.onclick = () => answerTF(false, truth, vb, fb, note);
+      list.appendChild(s);
+    }
+
+    function answerTF(choice, truth, vb, fb, note) {
+      if (tfLocked) return;
+      if (choice === truth) {
+        tfLocked = true;
+        tfScore += 1;
+        vb.disabled = true;
+        fb.disabled = true;
+        (truth ? vb : fb).classList.add('good');
+        note.textContent = '¡Correcto! Pasando a la siguiente pregunta...';
+        beep('good');
+        updateScoreboard();
+        clearTimeout(tfTimer);
+        tfTimer = setTimeout(() => {
+          tfIndex += 1;
+          tfLocked = false;
+          renderTF();
+          updateScoreboard();
+        }, 850);
+      } else {
+        const wrongBtn = choice ? vb : fb;
+        wrongBtn.classList.add('bad');
+        note.textContent = 'Incorrecto. Probá otra vez.';
+        beep('bad');
+      }
+    }
+
+    function resetTF() {
+      tfIndex = 0;
+      tfScore = 0;
+      tfLocked = false;
+      clearTimeout(tfTimer);
+      renderTF();
+      updateScoreboard();
+    }
+
+    function resetAll() {
+      triviaLevel = 'fácil';
+      triviaIndex = 0;
+      triviaScore = 0;
+      triviaAnswered = false;
+      clearTimeout(triviaTimer);
+      missingIndex = 0;
+      missingScore = 0;
+      missingLocked = false;
+      clearTimeout(missingTimer);
+      tfIndex = 0;
+      tfScore = 0;
+      tfLocked = false;
+      clearTimeout(tfTimer);
+      renderTriviaLevels();
+      renderTrivia();
+      renderMissing();
+      renderTF();
+      updateScoreboard();
+    }
+
+    document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => setTab(t.dataset.target)));
+    el('toggleTheme').addEventListener('click', () => setTheme(!document.body.classList.contains('dark')));
+    el('toggleSound').addEventListener('click', () => {
+      soundOn = !soundOn;
+      el('toggleSound').textContent = soundOn ? '🔊 Sonido: ON' : '🔇 Sonido: OFF';
+    });
+    el('btnTriviaNext').addEventListener('click', () => {
+      clearTimeout(triviaTimer);
+      nextTrivia();
+    });
+    el('btnTriviaRestart').addEventListener('click', resetTrivia);
+    el('btnTFReset').addEventListener('click', resetTF);
+    el('resetAll').addEventListener('click', resetAll);
+    el('btnStart').addEventListener('click', () => {
+      el('startOverlay').style.display = 'none';
+      el('mainApp').style.display = 'block';
+      updateScoreboard();
+    });
+    el('btnPreviewDark').addEventListener('click', () => setTheme(true));
+
+    renderTriviaLevels();
+    renderTrivia();
+    renderMissing();
+    renderTF();
+    updateScoreboard();
+
+    const savedTheme = localStorage.getItem('vial_theme') || 'light';
+    setTheme(savedTheme === 'dark');
+  </script>
+</body>
+</html>
